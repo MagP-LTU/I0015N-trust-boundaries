@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trust Boundary – Självtest</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #032040;
+    --surface: #042a54;
+    --surface2: #063366;
+    --accent: #FF7932;
+    --accent2: #ff9a5c;
+    --green: #FF7932;
+    --text: #FFFFFF;
+    --muted: #F2F2F2;
+    --border: #0a4080;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 20px 40px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .progress-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .progress-dots {
+    display: flex;
+    gap: 4px;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+
+  .dot.done { background: var(--green); }
+  .dot.active { background: var(--accent); }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Badge */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 121, 50, 0.15);
+    border: 1px solid rgba(255, 121, 50, 0.4);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    width: fit-content;
+  }
+
+  .badge-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Question number */
+  .q-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* Question text */
+  .question {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  /* Discussion prompt */
+  .discuss {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* Answer section */
+  .answer-section {
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .answer-section.visible {
+    display: flex;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .answer-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .answer-label::before {
+    content: '▶';
+    font-size: 8px;
+  }
+
+  .answer-text {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 24px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 16px;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn-facit {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-facit:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 4px 20px rgba(255, 121, 50, 0.4);
+  }
+
+  .btn-facit:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    filter: none;
+    box-shadow: none;
+  }
+
+  .btn-next {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-next:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Score screen */
+  .score-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 24px;
+    animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .score-number {
+    font-size: 96px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .score-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .score-msg {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    max-width: 280px;
+    line-height: 1.4;
+  }
+
+  .btn-restart {
+    background: var(--accent);
+    color: white;
+    padding: 16px 40px;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    margin-top: 16px;
+  }
+
+  .btn-restart:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 4px 20px rgba(255, 121, 50, 0.4);
+  }
+
+  .divider {
+    width: 40px;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="header">
+    <div class="logo">Trust Boundaries</div>
+    <div class="progress-wrap">
+      <span class="progress-text" id="progress-text">1 / 10</span>
+      <div class="progress-dots" id="progress-dots"></div>
+    </div>
+  </div>
+  <div id="main-content"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    nivå: "Inom applikation",
+    fråga: "Vanessa är inloggad som kund på Bothniabladets nya webbportal. Kan hon komma åt Arnes fakturaunderlag eller Bengts arkivfunktioner?",
+    svar: "Nej – även om hon är autentiserad (inloggad) är hon inte auktoriserad för interna funktioner. Applikationen har olika tillitnivåer inom sig: kundportal vs redaktionsverktyg vs ekonomimodul. Samma applikation, olika trust boundaries."
+  },
+  {
+    nivå: "Inom API",
+    fråga: "Bothniabladets API har tre endpoints: /sok-bilder, /bestall-bild och /administrera-rattigheter. Ska alla kräva samma typ av autentisering?",
+    svar: "Nej – /sok-bilder kan vara publik (vem som helst får söka), /bestall-bild kräver inloggning som kund, och /administrera-rattigheter kräver förhöjda rättigheter (endast Bengt eller Fatima). Samma API, tre olika tillitnivåer."
+  },
+  {
+    nivå: "Inom assembly",
+    fråga: "I koden som hanterar bildrättigheter finns en modul som räknar hur många gånger en licensierad bild använts. Kan redaktionsmodulen anropa den direkt och ändra räknaren?",
+    svar: "Nej – även inom samma kodbas bör rättighetsmodulen skyddas så att bara behörig kod kan uppdatera räknaren. Annars riskerar man att en bugg i redaktionsmodulen råkar nollställa en licensräknare vilket kan leda till avtalsbrott."
+  },
+  {
+    nivå: "Inom plattform",
+    fråga: "Bothniabladet driftar systemet i molnet. Bildservern, databasen och faktureringssystemet ligger i samma molnmiljö. Kan bildservern automatiskt skriva direkt till faktureringssystemets databas?",
+    svar: "Det borde den inte kunna – även om de delar plattform ska varje tjänst bara ha tillgång till det den behöver. Bildservern ska prata med faktureringssystemet via ett definierat API, inte direkt mot dess databas. Annars blir varje komponent en potentiell angreppsväg mot hela systemet."
+  },
+  {
+    nivå: "Kombination",
+    fråga: "Ahmed skickar in en bild via mobilappen med GPS-koordinater. Appen skickar bilddata till API:et, som lagrar det i databasen, som sedan triggar automatisk kategorisering. Var finns trust boundaries i detta flöde?",
+    svar: "Data korsar flera gränser: mobilapp → API (extern input, måste valideras – kan GPS-data manipuleras?), API → databas (måste API:et lita på all inkommande data?), databas → kategoriseringsmodul (inom plattform, men fortfarande en gräns). En angripare som manipulerar GPS-koordinaterna skulle kunna få bilder att kategoriseras fel eller injicera skadlig data."
+  },
+  {
+    nivå: "Inom applikation",
+    fråga: "Bengt har jobbat på Bothniabladet i 10 år. En ny praktikant loggar in i samma system. Ska de ha tillgång till samma funktioner – t.ex. att radera bilder eller ändra licensvillkor?",
+    svar: "Nej – inom applikationen bör det finnas rollbaserad åtkomstkontroll. Bengt har en administratörsroll med fulla rättigheter, praktikanten har en begränsad roll med läs- och uppladdningsrättigheter. Samma applikation, olika tillitnivåer baserade på roll."
+  },
+  {
+    nivå: "Inom API",
+    fråga: "Fatima vill att allmänheten ska kunna skicka tips via /skicka-tips. Samma API hanterar /godkann-tips där redaktörer granskar inkomna tips. Vad är problemet om båda endpoints behandlas likadant?",
+    svar: "/skicka-tips måste vara publik och öppen – vem som helst ska kunna tipsa. Men /godkann-tips måste skyddas hårt – annars kan vem som helst godkänna och publicera material. Publika endpoints är också mer utsatta för missbruk och behöver rate limiting så att systemet inte översvämmas av skräpinlägg."
+  },
+  {
+    nivå: "Inom plattform",
+    fråga: "Bothniabladet använder en extern bildbyråtjänst för inköpta bilder. Tjänsten integreras direkt mot Bothniabladets interna bilddatabas via en delad nätverkskoppling. Varför är detta problematiskt?",
+    svar: "En extern part ska aldrig ha direkt tillgång till intern infrastruktur. Om den externa bildbyråns system komprometteras får angriparen direkt tillgång till Bothniabladets databas. All kommunikation med tredjeparter ska ske via ett väldefinierat API med autentisering, loggning och validering – aldrig via direkt databasåtkomst."
+  },
+  {
+    nivå: "Inom assembly",
+    fråga: "En utvecklare låter sökmodulen hämta kundrabatter direkt från ekonomimodulens interna funktioner istället för via ett definierat gränssnitt. Varför är detta problematiskt ur trust boundary-perspektiv?",
+    svar: "Även om det tekniskt fungerar bryter det mot principen om separation. Om sökmodulen kan anropa ekonomimodulens interna logik direkt finns ingen kontroll över vilken data som exponeras. En bugg i sökmodulen kan oavsiktligt påverka faktureringslogiken. Moduler ska kommunicera via definierade, kontrollerade gränssnitt."
+  },
+  {
+    nivå: "Kombination",
+    fråga: "Vanessa märker att URL:en ser ut så här: /api/bilder/12345. Hon testar att ändra till /api/bilder/12346 och får upp en annan bild – inklusive information om licensvillkor och vilket pris Bothniabladet betalade. Vilken trust boundary har brustit?",
+    svar: "Detta kallas Insecure Direct Object Reference (IDOR). API:et kontrollerar inte om Vanessa är auktoriserad att se bild 12346, bara om hon är autentiserad som inloggad kund. Trust boundary inom API har brustit – varje request måste kontrollera både identitet och behörighet för just den resursen, inte bara om användaren är inloggad."
+  }
+];
+
+let order = [];
+let current = 0;
+let facitShown = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function init() {
+  order = shuffle(questions.map((_, i) => i));
+  current = 0;
+  facitShown = false;
+  renderQuestion();
+}
+
+function renderDots() {
+  const container = document.getElementById('progress-dots');
+  container.innerHTML = '';
+  order.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i < current ? ' done' : i === current ? ' active' : '');
+    container.appendChild(dot);
+  });
+}
+
+function renderQuestion() {
+  facitShown = false;
+  const q = questions[order[current]];
+  document.getElementById('progress-text').textContent = `${current + 1} / ${order.length}`;
+  renderDots();
+
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+    <div class="card">
+      <div class="badge"><div class="badge-dot"></div>${q.nivå}</div>
+      <div class="q-number">Fråga ${current + 1}</div>
+      <div class="question">${q.fråga}</div>
+      <div class="discuss">💬 Diskutera med din grupp innan ni klickar på facit.</div>
+      <div class="answer-section" id="answer-section">
+        <div class="answer-label">Facit</div>
+        <div class="answer-text">${q.svar}</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-facit" id="btn-facit" onclick="showFacit()">Visa facit</button>
+        <button class="btn btn-next" onclick="nextQuestion()">${current < order.length - 1 ? 'Nästa →' : 'Avsluta'}</button>
+      </div>
+    </div>
+  `;
+}
+
+function showFacit() {
+  if (facitShown) return;
+  facitShown = true;
+  document.getElementById('answer-section').classList.add('visible');
+  document.getElementById('btn-facit').disabled = true;
+}
+
+function nextQuestion() {
+  if (current < order.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    renderEnd();
+  }
+}
+
+function renderEnd() {
+  document.getElementById('progress-text').textContent = '✓ Klart';
+  renderDots();
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+    <div class="score-screen">
+      <div class="score-label">Genomfört</div>
+      <div class="score-number">10</div>
+      <div class="divider"></div>
+      <div class="score-msg">Alla trust boundary-scenarion genomgångna!</div>
+      <p style="color: var(--muted); font-size: 14px; max-width: 260px; line-height: 1.6;">Bra jobbat. Kom ihåg: trust boundaries finns inte bara vid systemets ytterkant – de finns överallt där tillitnivån förändras.</p>
+      <button class="btn-restart" onclick="init()">Kör igen →</button>
+    </div>
+  `;
+}
+
+init();
+</script>
+</body>
+</html>
